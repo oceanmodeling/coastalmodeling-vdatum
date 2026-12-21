@@ -27,7 +27,9 @@ jobs:
           pip install anybadge
 
       - name: Run Pylint
-        run: pylint --fail-under=7.5 coastalmodeling_vdatum | tee pylint.log
+        # 'shell: bash' adds -o pipefail, so a pylint failure is not hidden by 'tee'
+        shell: bash
+        run: pylint --fail-under=9.5 coastalmodeling_vdatum | tee pylint.log
 
       - name: Generate Pylint Badge
         run: |
@@ -41,7 +43,7 @@ jobs:
           path: pylint.svg
 
       - name: Run Pytest and Generate Coverage Report
-        run: pytest --cov=./ --cov-report=xml
+        run: pytest --cov --cov-report=xml --cov-report=term-missing
 
       - name: Upload Coverage to Codecov
         uses: codecov/codecov-action@v4

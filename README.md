@@ -5,7 +5,7 @@
 `coastalmodeling-vdatum` is a Python package designed to support coastal modelers with vertical datum conversions.
 
 Conversions between the following datums are supported:
-`xgeoid20b`, `navd88`, `mllw`, `mlw`, `mhhw`, `mhw`, `lmsl`, `igld85`, and `lwd`.
+`xgeoid20b`, `xgeoid25`, `sgeoid2022`, `navd88`, `mllw`, `mlw`, `mhhw`, `mhw`, `lmsl`, `igld85`, and `lwd`.
 
 ## Key Features
 
@@ -45,8 +45,26 @@ The main function for datum conversion is `vdatum.convert`.
 ```python
 from coastalmodeling_vdatum import vdatum
 
-x, y, z = vdatum.convert(vd_from, vd_to, lat, lon, z, online=True, epoch=None)
+lat, lon, z = vdatum.convert(vd_from, vd_to, lat, lon, z, online=True, epoch=None)
 ```
+
+`lat`, `lon` and `z` can be scalars, lists or numpy arrays; `z` is positive up.
+Points outside a datum grid are returned as `inf`.
+
+Every pair of supported datums can be converted, except tidal datums
+(`mllw`, `mlw`, `mhhw`, `mhw`, `lmsl`) with Great Lakes datums (`igld85`, `lwd`):
+their grids do not overlap, so `convert` raises a `ValueError`.
+
+| Datum | Grid | Reference frame |
+|---|---|---|
+| `navd88` | GEOID18 | NAD83(2011) epoch 2010.0 |
+| `xgeoid20b` | xGEOID20B | ITRF2014 |
+| `xgeoid25` | xGEOID25 | ITRF2020 epoch 2020.0 |
+| `sgeoid2022` | SGEOID2022 v1a | ITRF2020 epoch 2020.0 |
+| `mllw`, `mlw`, `mhhw`, `mhw`, `lmsl`, `igld85`, `lwd` | NWLDatum 4.7.0 | ITRF2020 epoch 2020.0 |
+
+Conversions between grids in different reference frames include the corresponding
+Helmert transformation.
 
 ### Offline Conversions
 
@@ -61,11 +79,16 @@ PATH = "/path/to/your/geotiff/files"
 
 _path.NAVD88_G2018 = f"{PATH}/us_noaa_g2018u0.tif"
 _path.XGEOID20B = f"{PATH}/xGEOID20B.tif"
-_path.MLLW_ITRF2020_2020 = f"{PATH}/us_noaa_nos_MLLW-ITRF2020_2020.0_nwldatum_4.7.0_20240621_2.tif"
-_path.LMSL_ITRF2020_2020 = f"{PATH}/us_noaa_nos_LMSL-ITRF2020_2020.0_nwldatum_4.7.0_20240621_2.tif"
+_path.MLLW_ITRF2020_2020 = f"{PATH}/us_noaa_nos_MLLW-ITRF2020_2020.0_nwldatum_4.7.0_20240621_3.tif"
+_path.LMSL_ITRF2020_2020 = f"{PATH}/us_noaa_nos_LMSL-ITRF2020_2020.0_nwldatum_4.7.0_20240621_3.tif"
+# likewise: _path.XGEOID25, _path.SGEOID2022, _path.MLW_ITRF2020_2020, _path.MHW_ITRF2020_2020,
+#           _path.MHHW_ITRF2020_2020, _path.IGLD85_ITRF2020_2020, _path.LWD_ITRF2020_2020
 
-x, y, z = vdatum.convert(vd_from, vd_to, lat, lon, z, online=False, epoch=None)
+lat, lon, z = vdatum.convert(vd_from, vd_to, lat, lon, z, online=False, epoch=None)
 ```
+
+Only the grids of the datums you convert between are needed. With `online=False`,
+PROJ network access is disabled, so every grid used must be available locally.
 
 ### Mesh Vertical Datum Conversion
 
@@ -82,7 +105,7 @@ gd = ocsmesh.Mesh.open(HGRID_PATH, crs=4326)
 
 # coastalmodeling-vdatum expects positive z overland and negative z under water,
 # thus multiply gd.value by -1
-x, y, z = vdatum.convert(
+_, _, z = vdatum.convert(
     vd_from,
     vd_to,
     gd.vert2['coord'][:, -1],
@@ -108,6 +131,7 @@ ocsmesh.Mesh(mesh_msht).write(f"{PATH_OUT}/mesh.2dm", format='2dm', overwrite=Tr
 #### With pylibs
 
 ```python
+import numpy as np
 from coastalmodeling_vdatum import vdatum
 from pylib import schism_grid as read_hgrid
 
@@ -115,7 +139,7 @@ gd = read_hgrid(HGRID_PATH)
 
 # coastalmodeling-vdatum expects positive z overland and negative z under water,
 # thus multiply gd.value by -1
-x, y, z = vdatum.convert(vd_from, vd_to, gd.y, gd.x, -gd.z, online=True, epoch=None)
+_, _, z = vdatum.convert(vd_from, vd_to, gd.y, gd.x, -gd.z, online=True, epoch=None)
 z = -z
 z[np.isinf(z)] = gd.z[np.isinf(z)]
 
