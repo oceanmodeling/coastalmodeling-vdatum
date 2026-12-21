@@ -94,6 +94,8 @@ jobs:
 
   deploy:
     needs: [build_docs]
+    # The github-pages environment only accepts main: build docs on PRs, deploy on push to main
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     permissions:
