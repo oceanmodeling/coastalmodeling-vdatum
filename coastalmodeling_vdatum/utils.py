@@ -1,11 +1,8 @@
 #!/usr/bin/env python3
-from typing import Union
-import logging
-import warnings
+"""Helper utilities for coastal modeling workflows."""
 
-def read_station_in(file_path: str,
-                    skip_lines: int=2,
-                   ) -> list:
+
+def read_station_in(file_path: str, skip_lines: int = 2) -> tuple:
     """
     Reads the station.in file in the following format:
 
@@ -19,7 +16,7 @@ def read_station_in(file_path: str,
     and returns a list for each variable: index, lon, lat, z, and station name
 
     Parameters
-    ----------    
+    ----------
     file_path : str
         Path to the station.in file
     skip_lines : int
@@ -28,34 +25,38 @@ def read_station_in(file_path: str,
 
     Returns
     -------
-    Lists
+    tuple of lists
         Returns 5 lists: index,longitude,latitude,elevation,station
+
+    Raises
+    ------
+    ValueError
+        If a station line cannot be parsed.
 
     Notes
     -----
-    - 
+    - Fields may be separated by any whitespace (spaces or tabs).
+    - The station name is the text after the ``!``, stripped of whitespace;
+      it is an empty string if there is no ``!`` comment.
     """
 
-    index,longitude,latitude,elevation,station=[],[],[],[],[]
-    with open(file_path, 'r') as file:
+    index, longitude, latitude, elevation, station = [], [], [], [], []
+    with open(file_path, 'r', encoding='utf-8') as file:
         lines = file.readlines()
-        for n,line in enumerate(lines[skip_lines:]):
-            if line.strip():
-                try:
-                    parsed=line.split('!')
-                    parsed,comment=parsed[0],parsed[-1]
-                    parsed = parsed.split(' ')
-                    idx,lon,lat,z = (int(parsed[0]),
-                                     float(parsed[1]),
-                                     float(parsed[2]),
-                                     float(parsed[3]))
-                    index.append(idx)
-                    longitude.append(lon)
-                    latitude.append(lat)
-                    elevation.append(z)
-                    station.append(comment)
-                except:
-                    raise ValueError(f"Please review your station.in. "
-                                     f"Failed to parse line {skip_lines+n+1}")
 
-        return index,longitude,latitude,elevation,station
+    for n, line in enumerate(lines[skip_lines:], start=skip_lines + 1):
+        if not line.strip():
+            continue
+        values, _, comment = line.partition('!')
+        fields = values.split()
+        try:
+            index.append(int(fields[0]))
+            longitude.append(float(fields[1]))
+            latitude.append(float(fields[2]))
+            elevation.append(float(fields[3]))
+        except (IndexError, ValueError) as exc:
+            raise ValueError(f"Please review your station.in. "
+                             f"Failed to parse line {n}") from exc
+        station.append(comment.strip())
+
+    return index, longitude, latitude, elevation, station

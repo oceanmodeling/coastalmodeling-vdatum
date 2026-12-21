@@ -9,7 +9,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "coastalmodeling-vdatum"
 dynamic = ["version"]
-description = "To support costal modelers with vertical datum conversion."
+description = "To support coastal modelers with vertical datum conversion."
 authors = [
     { name = "Felicio Cassalho", email = "felicio.cassalho@noaa.gov" }
 ]
@@ -18,11 +18,7 @@ requires-python = ">=3.10"
 license = { file = "LICENSE.txt" }
 dependencies = [
     "numpy",
-    "xarray",
-    "scipy",
-    "requests",
-    "h5netcdf",
-    "pyproj"
+    "pyproj>=3.0"
 ]
 
 [project.urls]
@@ -37,6 +33,19 @@ dev = [
     "mkdocstrings[python]",
     "pytest-cov"
 ]
+
+[tool.setuptools.packages.find]
+include = ["coastalmodeling_vdatum*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "online: needs network access to fetch grids (deselect with -m \"not online\")",
+]
+
+[tool.coverage.run]
+source = ["coastalmodeling_vdatum"]
+omit = ["coastalmodeling_vdatum/_version.py"]
 
 [tool.setuptools_scm]
 fallback_version = "0.0.0"

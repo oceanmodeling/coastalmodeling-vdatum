@@ -1,4 +1,11 @@
 #!/usr/bin/env python3
+"""PROJ pipeline steps (Helmert transformations) between reference frames.
+
+Each string is inserted between the two ``vgridshift`` steps of the pipeline
+built by :func:`coastalmodeling_vdatum.vdatum.build_pipe`.
+"""
+# Names follow the <frame>[_<epoch>]_to_<frame>[_<epoch>] notation of the pipelines.
+# pylint: disable=invalid-name
 
 ITRF2020_to_ITRF2014 = """\
     +step +proj=cart +ellps=GRS80
